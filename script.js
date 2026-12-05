@@ -334,11 +334,18 @@ $('#emailBtn').onclick = () => {
   else location.href = 'mailto:' + mail;
 };
 
-// last.fm now playing status
-const PROFILE = 'https://www.last.fm/user/Dany0443';
-const secure = u => typeof u === 'string' && /^https:\/\//i.test(u) ? u : null;
+// Sonosphere playback and scrobbles
+const SONOSPHERE = 'https://sonosphere.fm';
+const MUSIC_USER = 'Dany0443';
+const NOW_PLAYING = SONOSPHERE + '/api/user/nowplaying?name=' + MUSIC_USER;
+const RECENT_TRACKS = SONOSPHERE + '/2.0/?method=user.getRecentTracks&user=' + MUSIC_USER + '&limit=1&format=json';
+const MUSIC_CHECK_INTERVAL = 30000;
+const HISTORY_CHECK_INTERVAL = 60000;
 const music = $('#music'), cover = $('#cover'), disc = $('#fallback');
-let fmOk = false, fmSeq = 0, fmCtl = null, fmAt = 0;
+const song = $('#song'), artist = $('#artist'), musicStatus = $('#status');
+const musicProfile = song.href;
+let hasMusicTrack = false, musicLoading = false, musicTimer;
+let nextMusicCheck = 0, nextHistoryCheck = 0;
 
 // show album cover or fallback icon
 const showCover = url => {
@@ -349,44 +356,97 @@ const showCover = url => {
 };
 cover.addEventListener('error', () => showCover(null));
 
-// fetch latest track from last.fm
-async function loadFM() {
-  if (fmCtl) fmCtl.abort();
-  const ctl = fmCtl = new AbortController(), seq = ++fmSeq;
-  const timer = setTimeout(() => ctl.abort(), 8000);
+function httpsMusicUrl(value) {
+  if (typeof value !== 'string' || !value) return null;
   try {
-    const res = await fetch('https://lastfm-last-played.biancarosa.com.br/Dany0443/latest-song', {signal: ctl.signal});
-    if (!res.ok) throw new Error(res.status);
-    const song = (await res.json()).track;
-    if (!song) throw new Error('no track');
-    if (seq !== fmSeq) return;
-    const live = !!(song['@attr'] && song['@attr'].nowplaying === 'true');
-    $('#song').textContent = song.name || 'Unknown Track';
-    $('#song').href = secure(song.url) || PROFILE;
-    $('#artist').textContent = (typeof song.artist === 'object' ? song.artist['#text'] : song.artist) || 'Unknown Artist';
-    fmOk = true; fmAt = Date.now();
-    music.classList.remove('load');
-    music.classList.toggle('on', live);
-    $('#status').textContent = live ? 'Listening now' : 'Recently played';
-    const imgs = song.image || [];
-    const img = imgs.find(i => i.size === 'large' || i.size === 'medium') || imgs[0];
-    showCover(img && secure(img['#text']));
+    const url = new URL(value);
+    // The recent-tracks response can contain plain HTTP URLs for Sonosphere.
+    if (url.host === 'sonosphere.fm' && url.protocol === 'http:') url.protocol = 'https:';
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
   } catch {
-    if (seq !== fmSeq) return;
-    if (fmOk) {
-      music.classList.remove('on');
-      $('#status').textContent = 'Recently played';
-      return;
-    }
-    music.classList.remove('load');
-    $('#status').textContent = 'Last.fm is offline';
-    $('#song').textContent = 'Nothing to show right now';
-    $('#artist').textContent = 'My profile has the full history';
-    showCover(null);
-  } finally {
-    clearTimeout(timer);
+    return null;
   }
 }
-loadFM();
-setInterval(() => { if (!document.hidden) loadFM(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - fmAt > 30000) loadFM(); });
+
+function showMusicTrack(track, status, live = false) {
+  hasMusicTrack = !!track;
+  music.classList.remove('load');
+  music.classList.toggle('on', live);
+  musicStatus.textContent = status;
+  song.textContent = track ? track.title || 'Unknown Track' : 'Nothing to show right now';
+  song.href = httpsMusicUrl(track?.url) || musicProfile;
+  artist.textContent = track ? track.artist || 'Unknown Artist' : 'My profile has the full history';
+  showCover(httpsMusicUrl(track?.imageUrl));
+}
+
+async function fetchMusicJson(url, signal) {
+  const response = await fetch(url, {signal});
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('Retry-After');
+    const retryAt = /^\d+$/.test(retryAfter) ? Date.now() + Number(retryAfter) * 1000 : Date.parse(retryAfter);
+    if (Number.isFinite(retryAt)) nextMusicCheck = Math.max(nextMusicCheck, retryAt);
+  }
+  if (!response.ok) throw new Error('Sonosphere returned ' + response.status);
+  return response.json();
+}
+
+function scheduleMusicCheck() {
+  clearTimeout(musicTimer);
+  if (!document.hidden && !musicLoading) {
+    musicTimer = setTimeout(loadMusic, Math.max(0, nextMusicCheck - Date.now()));
+  }
+}
+
+async function loadMusic() {
+  if (document.hidden) return;
+  musicLoading = true;
+  nextMusicCheck = Date.now() + MUSIC_CHECK_INTERVAL;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const {nowPlaying} = await fetchMusicJson(NOW_PLAYING, ctl.signal);
+    if (nowPlaying !== null) {
+      if (typeof nowPlaying?.title !== 'string' || typeof nowPlaying.artist !== 'string') {
+        throw new Error('Invalid now-playing response');
+      }
+      const [trackArtist, title] = [nowPlaying.artist, nowPlaying.title]
+        .map(value => encodeURIComponent(value).replace(/%20/g, '+'));
+      const url = trackArtist && title ? SONOSPHERE + '/music/' + trackArtist + '/_/' + title : null;
+      showMusicTrack({...nowPlaying, url}, 'Listening now', true);
+      nextHistoryCheck = 0;
+      return;
+    }
+
+    if (document.hidden || Date.now() < nextHistoryCheck) return;
+    const {recenttracks} = await fetchMusicJson(RECENT_TRACKS, ctl.signal);
+    if (!Array.isArray(recenttracks?.track)) throw new Error('Invalid recent-tracks response');
+    const scrobble = recenttracks.track.find(track => track?.date?.uts);
+    if (scrobble) {
+      const images = Array.isArray(scrobble.image) ? scrobble.image : [];
+      const image = images.find(img => img?.size === 'large' && img['#text']) || images.find(img => img?.['#text']);
+      showMusicTrack({
+        title: scrobble.name,
+        artist: scrobble.artist?.['#text'],
+        url: scrobble.url,
+        imageUrl: image?.['#text']
+      }, 'Recently played');
+    } else {
+      showMusicTrack(null, 'No recent plays');
+    }
+    nextHistoryCheck = Date.now() + HISTORY_CHECK_INTERVAL;
+  } catch {
+    nextHistoryCheck = 0;
+    if (hasMusicTrack) {
+      music.classList.remove('on');
+      musicStatus.textContent = 'Recently played';
+    } else {
+      showMusicTrack(null, 'Sonosphere is offline');
+    }
+  } finally {
+    clearTimeout(timer);
+    musicLoading = false;
+    scheduleMusicCheck();
+  }
+}
+document.addEventListener('visibilitychange', scheduleMusicCheck);
+scheduleMusicCheck();
