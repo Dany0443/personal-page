@@ -121,6 +121,10 @@ svg {
   display: block;
 }
 
+.icon-library {
+  position: absolute;
+}
+
 .ic {
   width: 24px;
   height: 24px;
@@ -849,6 +853,22 @@ dd {
 
 .js .rv:not(.in) {
   opacity: 0;
+}
+
+.rv-delay-70 {
+  --d: .07s;
+}
+
+.rv-delay-80 {
+  --d: .08s;
+}
+
+.rv-delay-140 {
+  --d: .14s;
+}
+
+.rv-delay-210 {
+  --d: .21s;
 }
 
 .rv.in {

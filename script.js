@@ -54,7 +54,7 @@ const likes = [
 
 // render stack, setup, and interests sections
 $('#stack').innerHTML = stack.map(([g, items]) => `<h3 class="grp rv">${g}</h3><div class="grid">${items.map(([i, n, u, d], k) =>
-  `<article class="card c-${k ? 'n' : 's'} rv" style="--d:${k * .08}s"><div class="item"><div class="blob">${ico(i)}</div><div><h3>${u ? link(u, n) : n}</h3><p>${d}</p></div></div></article>`).join('')}</div>`).join('');
+  `<article class="card c-${k ? 'n' : 's'} rv"><div class="item"><div class="blob">${ico(i)}</div><div><h3>${u ? link(u, n) : n}</h3><p>${d}</p></div></div></article>`).join('')}</div>`).join('');
 const specs = rows => rows ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
 $('#rigs').innerHTML = rigs.map(r => {
   const head = `<div class="hd"><h3>${r.t}</h3>${r.tag ? `<span class="tag">${r.tag}</span>` : ''}</div>`;
@@ -62,8 +62,13 @@ $('#rigs').innerHTML = rigs.map(r => {
   const body = r.split ? `<div class="split"><div>${head}${text}</div>${specs(r.rows)}</div>` : head + text + specs(r.rows);
   return `<article class="card c-${r.c} ${r.k} rv">${body}</article>`;
 }).join('');
-$('#likes').innerHTML = likes.map(([i, t, c, p], k) =>
-  `<article class="card big-card c-${c} rv" style="--d:${k * .1}s"><div class="blob">${ico(i)}</div><h3>${t}</h3><p>${p}</p></article>`).join('');
+$('#likes').innerHTML = likes.map(([i, t, c, p]) =>
+  `<article class="card big-card c-${c} rv"><div class="blob">${ico(i)}</div><h3>${t}</h3><p>${p}</p></article>`).join('');
+
+for (const group of $$('#stack .grid')) {
+  $$('.rv', group).forEach((card, i) => card.style.setProperty('--d', `${i * .08}s`));
+}
+$$('#likes .rv').forEach((card, i) => card.style.setProperty('--d', `${i * .1}s`));
 
 // theme and palette toggles
 const palettes = ['terracotta', 'moss', 'lagoon', 'ink'];
@@ -319,7 +324,10 @@ addEventListener('pointerdown', e => {
   if (!t) return;
   const r = t.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, d = document.createElement('span');
   d.className = 'rip';
-  d.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  d.style.width = s + 'px';
+  d.style.height = s + 'px';
+  d.style.left = e.clientX - r.left - s / 2 + 'px';
+  d.style.top = e.clientY - r.top - s / 2 + 'px';
   t.append(d);
   setTimeout(() => d.remove(), 700);
 });
@@ -356,13 +364,13 @@ const showCover = url => {
 };
 cover.addEventListener('error', () => showCover(null));
 
-function httpsMusicUrl(value) {
+function sonosphereUrl(value) {
   if (typeof value !== 'string' || !value) return null;
   try {
     const url = new URL(value);
     // The recent-tracks response can contain plain HTTP URLs for Sonosphere.
     if (url.host === 'sonosphere.fm' && url.protocol === 'http:') url.protocol = 'https:';
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    return url.protocol === 'https:' && url.origin === SONOSPHERE && !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }
@@ -374,13 +382,14 @@ function showMusicTrack(track, status, live = false) {
   music.classList.toggle('on', live);
   musicStatus.textContent = status;
   song.textContent = track ? track.title || 'Unknown Track' : 'Nothing to show right now';
-  song.href = httpsMusicUrl(track?.url) || musicProfile;
+  song.href = sonosphereUrl(track?.url) || musicProfile;
   artist.textContent = track ? track.artist || 'Unknown Artist' : 'My profile has the full history';
-  showCover(httpsMusicUrl(track?.imageUrl));
+  const imageUrl = sonosphereUrl(track?.imageUrl);
+  showCover(imageUrl?.startsWith(SONOSPHERE + '/api/image/') ? imageUrl : null);
 }
 
 async function fetchMusicJson(url, signal) {
-  const response = await fetch(url, {signal});
+  const response = await fetch(url, {signal, credentials: 'omit', redirect: 'error'});
   if (response.status === 429) {
     const retryAfter = response.headers.get('Retry-After');
     const retryAt = /^\d+$/.test(retryAfter) ? Date.now() + Number(retryAfter) * 1000 : Date.parse(retryAfter);
