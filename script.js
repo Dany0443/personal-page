@@ -3,6 +3,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let motionPaused = false;
+try { motionPaused = localStorage.motionPaused === 'true'; } catch {}
 
 // theme and palette toggles
 const palettes = ['terracotta', 'moss', 'lagoon', 'ink'];
@@ -14,7 +16,6 @@ const applyLook = () => {
   if (manual) root.dataset.theme = manual; else delete root.dataset.theme;
   // show the sun while dark and the moon while light, so the icon names what a tap switches to
   $('#themeBtn use').setAttribute('href', (manual ? manual === 'dark' : sysDark.matches) ? '#i-sun' : '#i-moon');
-  try { localStorage.palette = palettes[pi]; } catch {}
 };
 // crossfade the whole page when the browser supports it
 const swap = fn => (document.startViewTransition && !calm.matches) ? document.startViewTransition(fn) : fn();
@@ -22,6 +23,7 @@ applyLook();
 sysDark.addEventListener('change', applyLook);
 $('#hueBtn').onclick = () => {
   pi = (pi + 1) % palettes.length;
+  try { localStorage.palette = palettes[pi]; } catch {}
   swap(applyLook);
   say(palettes[pi][0].toUpperCase() + palettes[pi].slice(1));
 };
@@ -82,7 +84,7 @@ const frame = now => {
 };
 const wake = () => { if (!looping && ready) { looping = true; last = performance.now(); requestAnimationFrame(frame); } };
 addEventListener('pointermove', e => {
-  if (!heroInView || calm.matches || e.pointerType === 'touch') return;
+  if (!heroInView || calm.matches || motionPaused || e.pointerType === 'touch') return;
   cx = e.clientX; cy = e.clientY;
   wake();
 }, {passive: true});
@@ -126,14 +128,14 @@ function finishShape() {
 
 function morph() {
   si = (si + 1) % shapes.length;
-  if (calm.matches) finishShape();
+  if (calm.matches || motionPaused) finishShape();
   else if (!shapeFrame) shapeFrame = requestAnimationFrame(step);
 }
 
 function updateHeroMotion() {
   const visible = heroInView && !document.hidden;
-  const animate = visible && !calm.matches;
-  stage.classList.toggle('motion-visible', visible);
+  const animate = visible && !calm.matches && !motionPaused;
+  stage.classList.toggle('motion-visible', animate);
   if (animate && !shapeTimer) shapeTimer = setInterval(morph, 4000);
   if (!animate) {
     clearInterval(shapeTimer);
@@ -143,6 +145,7 @@ function updateHeroMotion() {
 }
 
 draw();
+shapeEl.disabled = false;
 shapeEl.onclick = morph;
 new IntersectionObserver(([entry]) => {
   heroInView = entry.isIntersecting;
@@ -218,9 +221,14 @@ stops.forEach(s => spy.observe(s));
 
 // smooth scroll to position
 let gid = 0, glideT0 = 0;
-const glide = y => {
+const glide = (y, instant) => {
   const from = scrollY, to = Math.max(0, Math.min(y, root.scrollHeight - innerHeight)), d = to - from, id = ++gid;
-  if (!d || calm.matches) { scrollTo({top: to, behavior: 'instant'}); lock = false; return; }
+  if (!d || instant || calm.matches) {
+    scrollTo({top: to, behavior: 'instant'});
+    root.style.scrollBehavior = '';
+    lock = false;
+    return;
+  }
   const dur = Math.min(1400, Math.max(600, Math.abs(d) * .3)), t0 = glideT0 = performance.now();
   const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   root.style.scrollBehavior = 'auto';
@@ -244,30 +252,38 @@ const cancelGlide = e => {
 ['wheel', 'touchstart', 'keydown'].forEach(n => addEventListener(n, cancelGlide, {passive: true}));
 
 // navigate to section by index
-const go = i => {
+const go = (i, instant = false) => {
   const el = stops[i];
   lock = true;
   setActive(i);
-  glide(i === 0 ? 0 : Math.round(el.getBoundingClientRect().top + scrollY) + 1);
+  glide(i === 0 ? 0 : Math.round(el.getBoundingClientRect().top + scrollY) + 1, instant);
   try { history.replaceState(null, '', i === 0 ? location.pathname + location.search : '#' + el.id); } catch {}
 };
 
 // handle navigation click
 document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   const a = e.target.closest('a[href^="#"]');
   const i = a ? stops.indexOf(document.getElementById(a.getAttribute('href').slice(1))) : -1;
   if (i < 0) return;
   e.preventDefault();
-  go(i);
+  const fromPointer = 'pointerType' in e ? Boolean(e.pointerType) : e.detail > 0;
+  go(i, !fromPointer);
+  if (!fromPointer) {
+    const heading = stops[i].querySelector('h1, h2');
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+  }
 });
 
-// keyboard shortcuts for section navigation
-addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-  const t = e.target;
-  if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-  if (e.key === 'j') go(Math.min(activeI + 1, stops.length - 1));
-  else if (e.key === 'k') go(Math.max(activeI - 1, 0));
+// Single-character shortcuts only work while navigation has focus.
+bar.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !['j', 'k'].includes(e.key)) return;
+  const index = links.indexOf(e.target);
+  const next = Math.max(0, Math.min(index + (e.key === 'j' ? 1 : -1), links.length - 1));
+  e.preventDefault();
+  links[next].focus({preventScroll: true});
+  go(next, true);
 });
 
 // Cache document height; scrolling only updates the progress that has changed.
@@ -339,6 +355,9 @@ cover.hidden = true;
 disc.before(cover);
 const song = $('#song'), artist = $('#artist'), musicStatus = $('#status');
 const musicProfile = song.href;
+const setMusicStatus = status => {
+  if (musicStatus.textContent !== status) musicStatus.textContent = status;
+};
 let hasMusicTrack = false, musicLoading = false, musicNear = false, musicInView = false, musicTimer;
 let nextMusicCheck = 0, nextHistoryCheck = 0;
 
@@ -367,7 +386,7 @@ function showMusicTrack(track, status, live = false) {
   hasMusicTrack = !!track;
   music.classList.remove('load');
   music.classList.toggle('on', live);
-  musicStatus.textContent = status;
+  setMusicStatus(status);
   song.textContent = track ? track.title || 'Unknown Track' : 'Nothing to show right now';
   song.href = sonosphereUrl(track?.url) || musicProfile;
   artist.textContent = track ? track.artist || 'Unknown Artist' : 'My profile has the full history';
@@ -389,19 +408,24 @@ async function fetchMusicJson(url, signal) {
 
 function scheduleMusicCheck() {
   clearTimeout(musicTimer);
-  if (musicNear && !document.hidden && !musicLoading) {
+  if (musicNear && !document.hidden && !musicLoading && !motionPaused) {
     musicTimer = setTimeout(loadMusic, Math.max(0, nextMusicCheck - Date.now()));
   }
 }
 
 async function loadMusic() {
-  if (document.hidden || !musicNear) return;
+  if (document.hidden || !musicNear || motionPaused) return;
   musicLoading = true;
+  if (musicStatus.textContent === 'Sonosphere' || musicStatus.textContent === 'Music updates paused') {
+    music.classList.add('load');
+    setMusicStatus('Checking Sonosphere…');
+  }
   nextMusicCheck = Date.now() + MUSIC_CHECK_INTERVAL;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 8000);
   try {
     const {nowPlaying} = await fetchMusicJson(NOW_PLAYING, ctl.signal);
+    if (motionPaused) return;
     if (nowPlaying !== null) {
       if (typeof nowPlaying?.title !== 'string' || typeof nowPlaying.artist !== 'string') {
         throw new Error('Invalid now-playing response');
@@ -416,6 +440,7 @@ async function loadMusic() {
 
     if (document.hidden || Date.now() < nextHistoryCheck) return;
     const {recenttracks} = await fetchMusicJson(RECENT_TRACKS, ctl.signal);
+    if (motionPaused) return;
     if (!Array.isArray(recenttracks?.track)) throw new Error('Invalid recent-tracks response');
     const scrobble = recenttracks.track.find(track => track?.date?.uts);
     if (scrobble) {
@@ -433,10 +458,11 @@ async function loadMusic() {
     }
     nextHistoryCheck = Date.now() + HISTORY_CHECK_INTERVAL;
   } catch {
+    if (motionPaused) return;
     nextHistoryCheck = 0;
     if (hasMusicTrack) {
       music.classList.remove('on');
-      musicStatus.textContent = 'Recently played';
+      setMusicStatus('Recently played');
     } else {
       showMusicTrack(null, 'Sonosphere is offline');
     }
@@ -460,3 +486,27 @@ document.addEventListener('visibilitychange', () => {
   updateMusicMotion();
   scheduleMusicCheck();
 });
+
+const motionBtn = $('#motionBtn');
+function applyMotionPause() {
+  root.classList.toggle('motion-paused', motionPaused);
+  motionBtn.setAttribute('aria-pressed', String(motionPaused));
+  $('use', motionBtn).setAttribute('href', motionPaused ? '#i-play' : '#i-pause');
+  if (motionPaused) {
+    cx = null;
+    wake();
+    if (music.classList.contains('load') || musicStatus.textContent === 'Sonosphere') {
+      music.classList.remove('load');
+      setMusicStatus('Music updates paused');
+    }
+  }
+  updateHeroMotion();
+  scheduleMusicCheck();
+}
+applyMotionPause();
+motionBtn.hidden = false;
+motionBtn.onclick = () => {
+  motionPaused = !motionPaused;
+  try { localStorage.motionPaused = String(motionPaused); } catch {}
+  applyMotionPause();
+};
