@@ -555,7 +555,7 @@ dd {
 }
 
 /* links inside text: a thin quiet underline that firms up on hover */
-.card a:not(.lnk) {
+.card a:not(.lnk, .btn) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
@@ -563,7 +563,7 @@ dd {
   transition: text-decoration-color .2s;
 }
 
-.card a:not(.lnk):hover {
+.card a:not(.lnk, .btn):hover {
   text-decoration-color: currentColor;
 }
 
@@ -575,6 +575,43 @@ dd {
 .big-card .blob {
   width: 84px;
   height: 84px;
+}
+
+#projects .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+#projects .card {
+  display: flex;
+  flex-direction: column;
+}
+
+#projects .split {
+  align-items: center;
+}
+
+#projects .card:not(.wide) h3 {
+  margin-top: 18px;
+}
+
+.project-stack,
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.project-stack {
+  gap: 6px;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.project-links {
+  gap: 10px 18px;
+  margin-top: auto;
+  padding-top: 20px;
 }
 
 .music {
@@ -907,7 +944,7 @@ dd {
   }
 
   .bar a {
-    padding: 0 9px;
+    padding: 0 7px;
   }
 
   .bar .ind {
@@ -916,6 +953,16 @@ dd {
 
   .bar b {
     font-size: 1rem;
+  }
+
+  .project-links .btn {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 370px) {
+  .bar a.on span {
+    grid-template-columns: 0fr;
   }
 }
 

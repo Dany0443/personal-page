@@ -231,6 +231,63 @@
       </div>
     </section>
 
+    <section id="projects" aria-labelledby="projects-title">
+      <h2 class="rv" id="projects-title">My Projects</h2>
+      <div class="grid">
+        <article class="card big-card c-p wide rv">
+          <div class="split">
+            <div>
+              <div class="blob"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></div>
+              <h3>Open SIME</h3>
+              <p class="lede">An independent client for Moldova’s electronic school agenda. Students and parents can check grades, attendance, timetables, and homework on Android and desktop.</p>
+            </div>
+            <div>
+              <ul class="project-stack" aria-label="Technologies">
+                <li class="tag">Kotlin</li>
+                <li class="tag">Jetpack Compose</li>
+                <li class="tag">Rust</li>
+                <li class="tag">egui</li>
+              </ul>
+              <div class="project-links">
+                <a class="btn fill" href="https://github.com/Dany0443/open-sime/releases" target="_blank" rel="noopener" aria-label="Download Open SIME">Downloads</a>
+                <a class="btn tonal" href="https://github.com/Dany0443/open-sime" target="_blank" rel="noopener" aria-label="Open SIME on GitHub">GitHub</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card c-t rv rv-delay-80">
+          <div class="blob"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg></div>
+          <h3>AutoCrop</h3>
+          <p>A client-side Minecraft mod that replants mature crops you break and can automatically harvest and replant nearby crops.</p>
+          <ul class="project-stack" aria-label="Technologies">
+            <li class="tag">Java</li>
+            <li class="tag">Fabric</li>
+            <li class="tag">Cloth Config</li>
+          </ul>
+          <div class="project-links">
+            <a href="https://modrinth.com/mod/autoplantseed" target="_blank" rel="noopener" aria-label="AutoCrop on Modrinth">Modrinth</a>
+            <a href="https://github.com/Dany0443/AutoCrop" target="_blank" rel="noopener" aria-label="AutoCrop on GitHub">GitHub</a>
+          </div>
+        </article>
+
+        <article class="card c-s rv rv-delay-140">
+          <div class="blob"><svg class="ic" aria-hidden="true"><use href="#i-disc"/></svg></div>
+          <h3>Ripcord</h3>
+          <p>I built most of this self-hosted web app for downloading and converting audio from Spotify and YouTube.</p>
+          <ul class="project-stack" aria-label="Technologies">
+            <li class="tag">Node.js</li>
+            <li class="tag">Express</li>
+            <li class="tag">yt-dlp</li>
+            <li class="tag">FFmpeg</li>
+          </ul>
+          <div class="project-links">
+            <a href="https://github.com/rusux64-bit/Ripcord" target="_blank" rel="noopener" aria-label="Ripcord on GitHub">GitHub</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section id="setup">
       <h2 class="rv">What I use</h2>
       <p class="lead rv">I run openSUSE Tumbleweed on all my hardware because it is bleeding edge and stable at the same time. KDE Plasma is my main DE.</p>
@@ -396,8 +453,9 @@
 
   <nav class="bar" id="bar" aria-label="Sections">
     <div class="ind" id="ind"></div>
-    <a href="#top" class="on"><svg class="ic"><use href="#i-home"/></svg><span><b>Home</b></span></a>
+    <a href="#top" class="on" aria-current="location"><svg class="ic"><use href="#i-home"/></svg><span><b>Home</b></span></a>
     <a href="#infra"><svg class="ic"><use href="#i-server"/></svg><span><b>Infra</b></span></a>
+    <a href="#projects"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg><span><b>Projects</b></span></a>
     <a href="#setup"><svg class="ic"><use href="#i-monitor"/></svg><span><b>Setup</b></span></a>
     <a href="#interests"><svg class="ic"><use href="#i-heart"/></svg><span><b>Interests</b></span></a>
     <a href="#life"><svg class="ic"><use href="#i-pad"/></svg><span><b>Life</b></span></a>

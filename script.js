@@ -145,6 +145,8 @@ function setActive(i) {
   bar.classList.remove('snap');
   void bar.offsetWidth;
   links[old].classList.remove('on'); links[i].classList.add('on');
+  links[old].removeAttribute('aria-current');
+  links[i].setAttribute('aria-current', 'location');
   ind.style.left = to.x + 'px'; ind.style.width = to.w + 'px';
   if (!calm) {
     const l = Math.min(from.x, to.x), r = Math.max(from.x + from.w, to.x + to.w);
