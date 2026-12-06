@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // theme and palette toggles
 const palettes = ['terracotta', 'moss', 'lagoon', 'ink'];
@@ -17,7 +17,7 @@ const applyLook = () => {
   try { localStorage.palette = palettes[pi]; } catch {}
 };
 // crossfade the whole page when the browser supports it
-const swap = fn => (document.startViewTransition && !calm) ? document.startViewTransition(fn) : fn();
+const swap = fn => (document.startViewTransition && !calm.matches) ? document.startViewTransition(fn) : fn();
 applyLook();
 sysDark.addEventListener('change', applyLook);
 $('#hueBtn').onclick = () => {
@@ -40,6 +40,7 @@ letters.forEach((l, i) => l.style.setProperty('--i', i));
 
 // hero title letters swell near the pointer and settle back with a spring
 const stage = $('#stage');
+let heroInView = false, parallaxX = 0, parallaxY = 0;
 const REST_W = 650, REST_D = 100;
 const lw = letters.map(() => REST_W), ld = letters.map(() => REST_D);
 const vw = letters.map(() => 0), vd = letters.map(() => 0);
@@ -53,7 +54,7 @@ const frame = now => {
   const dt = Math.min(.033, (now - last) / 1000 || .016);
   last = now;
   if (dirty) measure();
-  const on = cx !== null && scrollY <= innerHeight;
+  const on = heroInView && !document.hidden && cx !== null && scrollY <= innerHeight;
   const mx = cx + scrollX, my = cy + scrollY;
   let moving = false;
   letters.forEach((l, i) => {
@@ -69,21 +70,23 @@ const frame = now => {
     if (Math.abs(tw - lw[i]) + Math.abs(vw[i]) + Math.abs(td - ld[i]) + Math.abs(vd[i]) < .05) {
       lw[i] = tw; ld[i] = td; vw[i] = vd[i] = 0;
     } else moving = true;
-    l.style.setProperty('--w', lw[i].toFixed(1));
-    l.style.setProperty('--d', ld[i].toFixed(1));
+    const weight = lw[i].toFixed(1), width = ld[i].toFixed(1);
+    if (l.style.getPropertyValue('--w') !== weight) l.style.setProperty('--w', weight);
+    if (l.style.getPropertyValue('--d') !== width) l.style.setProperty('--d', width);
   });
-  stage.style.setProperty('--px', on ? cx / innerWidth - .5 : 0);
-  stage.style.setProperty('--py', on ? cy / innerHeight - .5 : 0);
+  const x = on ? cx / innerWidth - .5 : 0, y = on ? cy / innerHeight - .5 : 0;
+  if (x !== parallaxX) stage.style.setProperty('--px', parallaxX = x);
+  if (y !== parallaxY) stage.style.setProperty('--py', parallaxY = y);
   looping = moving;
   if (moving) requestAnimationFrame(frame);
 };
 const wake = () => { if (!looping && ready) { looping = true; last = performance.now(); requestAnimationFrame(frame); } };
 addEventListener('pointermove', e => {
-  if (calm || e.pointerType === 'touch') return;
+  if (!heroInView || calm.matches || e.pointerType === 'touch') return;
   cx = e.clientX; cy = e.clientY;
   wake();
 }, {passive: true});
-addEventListener('scroll', () => { if (cx !== null) wake(); }, {passive: true});
+addEventListener('scroll', () => { if (heroInView && cx !== null) wake(); }, {passive: true});
 addEventListener('resize', () => { dirty = true; });
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { dirty = true; });
 // wait for the intro pop animation so letter positions are real
@@ -98,10 +101,11 @@ const squircle = t => Math.pow(Math.abs(Math.cos(t)) ** 4 + Math.abs(Math.sin(t)
 const shapes = [prof(lobes(9, .07)), prof(lobes(5, .13)), prof(squircle), prof(lobes(12, .05)), prof(lobes(3, .16)), prof(() => 1)];
 const cs = Array.from({length: N}, (_, i) => Math.cos(i / N * TAU)), sn = Array.from({length: N}, (_, i) => Math.sin(i / N * TAU));
 const cur = [...shapes[0]], vel = new Array(N).fill(0);
-let si = 0, running = false;
+let si = 0, shapeFrame = 0, shapeTimer = 0;
 const shapeEl = $('#shape');
 const draw = () => { shapeEl.style.clipPath = `polygon(${cur.map((r, i) => `${(50 + 50 * r * cs[i]).toFixed(2)}% ${(50 + 50 * r * sn[i]).toFixed(2)}%`).join(',')})`; };
 const step = () => {
+  shapeFrame = 0;
   const tg = shapes[si]; let moving = false;
   for (let i = 0; i < N; i++) {
     vel[i] = (vel[i] + (tg[i] - cur[i]) * .09) * .8;
@@ -109,13 +113,43 @@ const step = () => {
     if (Math.abs(vel[i]) > .0004 || Math.abs(tg[i] - cur[i]) > .0004) moving = true;
   }
   draw();
-  running = moving;
-  if (moving) requestAnimationFrame(step);
+  if (moving) shapeFrame = requestAnimationFrame(step);
 };
-const morph = () => { si = (si + 1) % shapes.length; if (!running) { running = true; requestAnimationFrame(step); } };
+
+function finishShape() {
+  cancelAnimationFrame(shapeFrame);
+  shapeFrame = 0;
+  cur.splice(0, N, ...shapes[si]);
+  vel.fill(0);
+  draw();
+}
+
+function morph() {
+  si = (si + 1) % shapes.length;
+  if (calm.matches) finishShape();
+  else if (!shapeFrame) shapeFrame = requestAnimationFrame(step);
+}
+
+function updateHeroMotion() {
+  const visible = heroInView && !document.hidden;
+  const animate = visible && !calm.matches;
+  stage.classList.toggle('motion-visible', visible);
+  if (animate && !shapeTimer) shapeTimer = setInterval(morph, 4000);
+  if (!animate) {
+    clearInterval(shapeTimer);
+    shapeTimer = 0;
+    if (shapeFrame) finishShape();
+  }
+}
+
 draw();
 shapeEl.onclick = morph;
-if (!calm) setInterval(() => { if (!document.hidden) morph(); }, 4000);
+new IntersectionObserver(([entry]) => {
+  heroInView = entry.isIntersecting;
+  updateHeroMotion();
+}).observe(stage);
+document.addEventListener('visibilitychange', updateHeroMotion);
+calm.addEventListener('change', updateHeroMotion);
 
 // scroll reveal animation
 const rev = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rev.unobserve(e.target); } }), {threshold: .12});
@@ -148,7 +182,7 @@ function setActive(i) {
   links[old].removeAttribute('aria-current');
   links[i].setAttribute('aria-current', 'location');
   ind.style.left = to.x + 'px'; ind.style.width = to.w + 'px';
-  if (!calm) {
+  if (!calm.matches) {
     const l = Math.min(from.x, to.x), r = Math.max(from.x + from.w, to.x + to.w);
     ind.animate([
       {left: from.x + 'px', width: from.w + 'px', easing: 'cubic-bezier(.2,0,0,1)'},
@@ -186,7 +220,7 @@ stops.forEach(s => spy.observe(s));
 let gid = 0, glideT0 = 0;
 const glide = y => {
   const from = scrollY, to = Math.max(0, Math.min(y, root.scrollHeight - innerHeight)), d = to - from, id = ++gid;
-  if (!d || calm) { scrollTo({top: to, behavior: 'instant'}); lock = false; return; }
+  if (!d || calm.matches) { scrollTo({top: to, behavior: 'instant'}); lock = false; return; }
   const dur = Math.min(1400, Math.max(600, Math.abs(d) * .3)), t0 = glideT0 = performance.now();
   const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   root.style.scrollBehavior = 'auto';
@@ -236,26 +270,34 @@ addEventListener('keydown', e => {
   else if (e.key === 'k') go(Math.max(activeI - 1, 0));
 });
 
-// scroll progress indicator bar
-const wave = $('#wave');
-$$('path', wave).forEach(p => p.setAttribute('d', 'M2 7H998'));
-const prog = $('.p', wave);
-let wasBottom = false;
+// Cache document height; scrolling only updates the progress that has changed.
+const prog = $('#wave .p');
+let scrollRange = 0, lastProgress, wasBottom = false;
 const upd = () => {
-  const m = root.scrollHeight - innerHeight, p = m > 0 ? scrollY / m : 0;
-  prog.style.strokeDashoffset = 1 - p;
-  prog.style.strokeOpacity = p > .003 ? 1 : 0;
-  prog.style.opacity = p > .003 ? 1 : 0;
-  const bottom = m > 0 && scrollY >= m - 4;
+  const position = scrollY;
+  const progress = scrollRange > 0 ? Math.min(1, Math.max(0, position / scrollRange)) : 0;
+  if (progress !== lastProgress) {
+    prog.style.strokeDashoffset = 1 - progress;
+    if (lastProgress === undefined || (progress > .003) !== (lastProgress > .003)) {
+      prog.style.opacity = progress > .003 ? 1 : 0;
+    }
+    lastProgress = progress;
+  }
+  const bottom = scrollRange > 0 && position >= scrollRange - 4;
   if (!lock && bottom !== wasBottom) { wasBottom = bottom; syncActive(); }
 };
+const resizeProgress = () => {
+  scrollRange = root.scrollHeight - innerHeight;
+  upd();
+};
 addEventListener('scroll', upd, {passive: true});
-addEventListener('resize', upd);
-if (window.ResizeObserver) new ResizeObserver(upd).observe(document.body);
-upd();
+addEventListener('resize', resizeProgress);
+if (window.ResizeObserver) new ResizeObserver(resizeProgress).observe(document.body);
+resizeProgress();
 
 // ripple effect on button click
 addEventListener('pointerdown', e => {
+  if (calm.matches || !e.isPrimary || e.button !== 0) return;
   const t = e.target.closest('.btn, .ib, .bar a, .tile, .card.lnk');
   if (!t) return;
   const r = t.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, d = document.createElement('span');
@@ -289,11 +331,15 @@ const music = $('#music'), disc = $('#fallback');
 const cover = document.createElement('img');
 cover.id = 'cover';
 cover.alt = '';
+cover.width = 104;
+cover.height = 104;
+cover.loading = 'lazy';
+cover.decoding = 'async';
 cover.hidden = true;
 disc.before(cover);
 const song = $('#song'), artist = $('#artist'), musicStatus = $('#status');
 const musicProfile = song.href;
-let hasMusicTrack = false, musicLoading = false, musicTimer;
+let hasMusicTrack = false, musicLoading = false, musicNear = false, musicInView = false, musicTimer;
 let nextMusicCheck = 0, nextHistoryCheck = 0;
 
 // show album cover or fallback icon
@@ -343,13 +389,13 @@ async function fetchMusicJson(url, signal) {
 
 function scheduleMusicCheck() {
   clearTimeout(musicTimer);
-  if (!document.hidden && !musicLoading) {
+  if (musicNear && !document.hidden && !musicLoading) {
     musicTimer = setTimeout(loadMusic, Math.max(0, nextMusicCheck - Date.now()));
   }
 }
 
 async function loadMusic() {
-  if (document.hidden) return;
+  if (document.hidden || !musicNear) return;
   musicLoading = true;
   nextMusicCheck = Date.now() + MUSIC_CHECK_INTERVAL;
   const ctl = new AbortController();
@@ -400,5 +446,17 @@ async function loadMusic() {
     scheduleMusicCheck();
   }
 }
-document.addEventListener('visibilitychange', scheduleMusicCheck);
-scheduleMusicCheck();
+const updateMusicMotion = () => music.classList.toggle('motion-visible', musicInView && !document.hidden);
+new IntersectionObserver(([entry]) => {
+  musicInView = entry.isIntersecting;
+  updateMusicMotion();
+}).observe(music);
+new IntersectionObserver(([entry]) => {
+  musicNear = entry.isIntersecting;
+  scheduleMusicCheck();
+}, {rootMargin: '500px 0px'}).observe(music);
+
+document.addEventListener('visibilitychange', () => {
+  updateMusicMotion();
+  scheduleMusicCheck();
+});

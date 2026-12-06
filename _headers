@@ -5,3 +5,9 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000
+
+/fonts/RobotoFlex-latin.a5042b6ad233.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/RobotoFlex-extended.fac687fe52aa.woff2
+  Cache-Control: public, max-age=31536000, immutable

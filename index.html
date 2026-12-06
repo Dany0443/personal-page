@@ -27,8 +27,9 @@
   <link rel="icon" href="/assets/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
-  <link rel="preload" href="fonts/RobotoFlex.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/RobotoFlex-latin.a5042b6ad233.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 
   <script type="application/ld+json">
   {
@@ -78,13 +79,9 @@
     <symbol id="i-pad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M7 12h4M9 10v4M15 12h.01M18 11h.01"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
     <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></symbol>
     <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
@@ -127,107 +124,40 @@
       <h2 class="rv">What I do</h2>
       <p class="lead rv">I mostly self-host stuff on my own servers and mess around with infra more than I write code.</p>
       <p class="intro rv">I spend most of my free time managing my home servers, automating Linux systems, and running services I actually use every day. Here is what my current self-hosted stack looks like.</p>
-      <div id="stack">
-        <h3 class="grp rv">Privacy &amp; Search</h3>
-        <div class="grid">
-          <article class="card c-s rv">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://adguard.com/en/adguard-home/overview.html" target="_blank" rel="noopener">AdGuard Home</a></h4>
-                <p>Network-wide DNS server for ad blocking, tracker prevention, and local domain rewrites across all home devices.</p>
-              </div>
+      <div class="grid" id="stack">
+        <article class="card c-s rv">
+          <div class="item">
+            <div class="blob">
+              <svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg>
             </div>
-          </article>
-          <article class="card c-n rv rv-delay-80">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://docs.searxng.org" target="_blank" rel="noopener">SearXNG</a></h4>
-                <p>Privacy-respecting metasearch engine that aggregates results from multiple engines without tracking or profiling search queries.</p>
-              </div>
+            <div>
+              <h3><a href="https://adguard.com/en/adguard-home/overview.html" target="_blank" rel="noopener">AdGuard Home</a></h3>
+              <p>Network-wide DNS server for ad blocking, tracker prevention, and local domain rewrites across all home devices.</p>
             </div>
-          </article>
-        </div>
-        <h3 class="grp rv">Media &amp; Photos</h3>
-        <div class="grid">
-          <article class="card c-s rv">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://immich.app" target="_blank" rel="noopener">Immich</a></h4>
-                <p>Self-hosted photo and video management solution with automatic phone backups, facial recognition, and albums.</p>
-              </div>
+          </div>
+        </article>
+        <article class="card c-t rv">
+          <div class="item">
+            <div class="blob">
+              <svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg>
             </div>
-          </article>
-          <article class="card c-n rv rv-delay-80">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-disc"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://www.navidrome.org" target="_blank" rel="noopener">Navidrome</a></h4>
-                <p>Lightweight music server and streamer for listening to my personal FLAC and MP3 music collection from any client.</p>
-              </div>
+            <div>
+              <h3><a href="https://immich.app" target="_blank" rel="noopener">Immich</a></h3>
+              <p>Self-hosted photo and video management solution with automatic phone backups, facial recognition, and albums.</p>
             </div>
-          </article>
-        </div>
-        <h3 class="grp rv">Infrastructure &amp; Monitoring</h3>
-        <div class="grid">
-          <article class="card c-s rv">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-server"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://beszel.dev" target="_blank" rel="noopener">Beszel</a></h4>
-                <p>Minimalist, resource-friendly server monitoring hub and agent for tracking CPU, memory, disk, and docker container stats.</p>
-              </div>
+          </div>
+        </article>
+        <article class="card c-n rv rv-delay-80">
+          <div class="item">
+            <div class="blob">
+              <svg class="ic" aria-hidden="true"><use href="#i-disc"></use></svg>
             </div>
-          </article>
-          <article class="card c-n rv rv-delay-80">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-monitor"></use></svg>
-              </div>
-              <div>
-                <h4><a href="https://pterodactyl.io" target="_blank" rel="noopener">Pterodactyl</a></h4>
-                <p>Open-source game server management panel and Wings daemon running servers in isolated Docker environments.</p>
-              </div>
+            <div>
+              <h3><a href="https://www.navidrome.org" target="_blank" rel="noopener">Navidrome</a></h3>
+              <p>Lightweight music server and streamer for listening to my personal FLAC and MP3 music collection from any client.</p>
             </div>
-          </article>
-        </div>
-        <h3 class="grp rv">Game Servers</h3>
-        <div class="grid">
-          <article class="card c-s rv">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-target"></use></svg>
-              </div>
-              <div>
-                <h4>CS2 Dedicated Server</h4>
-                <p>Private Counter-Strike 2 dedicated server instance configured for matches, practice, and custom workshop maps.</p>
-              </div>
-            </div>
-          </article>
-          <article class="card c-n rv rv-delay-80">
-            <div class="item">
-              <div class="blob">
-                <svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg>
-              </div>
-              <div>
-                <h4>Minecraft Server</h4>
-                <p>Fabric server instance running a survival world with friends, performance optimization mods, and automated backups.</p>
-              </div>
-            </div>
-          </article>
-        </div>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -464,6 +394,5 @@
 
   <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
-  <script src="script.js"></script>
 </body>
 </html>
