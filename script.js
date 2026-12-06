@@ -3,72 +3,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-const ico = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
-
-// stack data
-const stack = [
-  ['Privacy & Search', [
-    ['shield', 'AdGuard Home', 'https://adguard.com/en/adguard-home/overview.html', 'Network-wide DNS server for ad blocking, tracker prevention, and local domain rewrites across all home devices.'],
-    ['search', 'SearXNG', 'https://docs.searxng.org', 'Privacy-respecting metasearch engine that aggregates results from multiple engines without tracking or profiling search queries.']]],
-  ['Media & Photos', [
-    ['image', 'Immich', 'https://immich.app', 'Self-hosted photo and video management solution with automatic phone backups, facial recognition, and albums.'],
-    ['disc', 'Navidrome', 'https://www.navidrome.org', 'Lightweight music server and streamer for listening to my personal FLAC and MP3 music collection from any client.']]],
-  ['Infrastructure & Monitoring', [
-    ['server', 'Beszel', 'https://beszel.dev', 'Minimalist, resource-friendly server monitoring hub and agent for tracking CPU, memory, disk, and docker container stats.'],
-    ['monitor', 'Pterodactyl', 'https://pterodactyl.io', 'Open-source game server management panel and Wings daemon running servers in isolated Docker environments.']]],
-  ['Game Servers', [
-    ['target', 'CS2 Dedicated Server', '', 'Private Counter-Strike 2 dedicated server instance configured for matches, practice, and custom workshop maps.'],
-    ['box', 'Minecraft Server', '', 'Fabric server instance running a survival world with friends, performance optimization mods, and automated backups.']]]
-];
-
-// hardware and setup data
-// k is the layout slot: s3 is half width, s6 is full width, tall spans two rows
-const rigs = [
-  {t: 'OS & Environment', c: 'p', k: 's6', split: 1,
-    lede: link('https://www.opensuse.org/', 'openSUSE') + ' Tumbleweed (KDE Plasma 6, Wayland)',
-    rows: [['Terminal', link('https://sw.kovidgoyal.net/kitty/', 'kitty')], ['Shell', link('https://fishshell.com/', 'fish shell')]]},
-  {t: 'Main PC', c: 's', k: 's3 tall', n: "I built this PC myself from scratch right before the rampocalypse and I'm proud of it.",
-    rows: [['OS', 'openSUSE Tumbleweed'], ['CPU', 'AMD Ryzen 5 7600X'], ['GPU', 'Gigabyte RX 7600 8GB OC'], ['RAM', 'Kingston Fury 2x8GB 5600 MT/s'], ['Primary SSD', 'Samsung 980 Pro 1TB'], ['Secondary SSD', 'Samsung 980 500GB'], ['PSU', 'MSI MAG A650BN']]},
-  {t: 'Work Laptop', c: 't', k: 's3', n: 'My portable machine used primarily for work, mobile tasks, and as a reliable backup workstation.',
-    rows: [['OS', 'openSUSE Tumbleweed'], ['CPU', 'AMD Ryzen 7 5800H'], ['GPU', 'NVIDIA GeForce GTX 1650'], ['RAM', '32GB DDR4'], ['Storage', 'Samsung 980 500GB NVMe SSD']]},
-  {t: 'Phone', c: 'n', k: 's3',
-    rows: [['Device', link('https://store.google.com/product/pixel_9', 'Google Pixel 9') + ' running ' + link('https://grapheneos.org/', 'GrapheneOS')]]},
-  {t: 'Main Server', tag: 'Debian headless', c: 'p', k: 's6', split: 1,
-    n: ['My homelab runs on one dedicated headless machine. It operates purely via the command line and is managed remotely from my main PC over SSH. It also has battery backup power to keep everything running smoothly during sudden outages.',
-      'Built to strengthen my sysadmin skills. It hosts my personal websites, runs my entire self-hosted stack, and handles the game servers and heavier tasks.'],
-    rows: [['CPU', 'Intel Core i3-1115G4'], ['RAM', '8GB DDR4'], ['Storage', '256GB NVMe SSD + 500GB SSD + 500GB HDD']]},
-  {t: 'Peripherals', c: 'n', k: 's3',
-    rows: [['Mouse', link('https://www.logitechg.com/en-us/products/gaming-mice/pro-x2-superlight-wireless-mouse.html', 'Logitech PRO X SUPERLIGHT 2')], ['Keyboard', link('https://hator.gg/keyboards/rockfall-3-mecha-tkl-wireless/', 'HATOR Rockfall 3 TKL Wireless')], ['Headphones', link('https://hator.gg/audio/hyperpunk-3x/', 'HATOR Hyperpunk 3X Wireless')], ['Monitor', link('https://sg.aoc.com/product/24G4', 'AOC 24G4 (24\" 1080p 180Hz)')]]},
-  {t: 'In-House Networking', c: 's', k: 's3',
-    n: ['I replaced the default ISP router setup entirely to have full control over traffic and hardware. The incoming fiber line connects directly into an SFP-to-RJ45 media converter, which feeds into a <strong>FRITZ!Box 7950</strong> handling the main WAN connection and head routing.',
-      'For my room and local devices, I use a <strong>Xiaomi AX3000T</strong> flashed with custom <strong>OpenWrt</strong> firmware, handling local routing, access point duties, and hardwired Ethernet connections.']}
-];
-
-// interests data
-const likes = [
-  ['code', 'Open Source Software', 'p', "I'm a big advocate for open source. Whenever a viable open-source alternative exists, I will always choose it over proprietary software. I value privacy, transparency, having actual ownership over my tools, and knowing what is running on my hardware."],
-  ['server', 'Servers & Infrastructure', 's', 'I really enjoy working with servers and self-hosting services for my own daily needs. Managing homelab machines, spinning up containers, and tweaking networking and infrastructure as a whole is where I spend most of my time tinkering.'],
-  ['book', 'Always Learning', 't', "I'm still learning a ton along the way. Most of what I know comes from hands-on experimentation - trying out new setups, troubleshooting when things break, and figuring out how systems fit together under the hood."]
-];
-
-// render stack, setup, and interests sections
-$('#stack').innerHTML = stack.map(([g, items]) => `<h3 class="grp rv">${g}</h3><div class="grid">${items.map(([i, n, u, d], k) =>
-  `<article class="card c-${k ? 'n' : 's'} rv"><div class="item"><div class="blob">${ico(i)}</div><div><h3>${u ? link(u, n) : n}</h3><p>${d}</p></div></div></article>`).join('')}</div>`).join('');
-const specs = rows => rows ? `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
-$('#rigs').innerHTML = rigs.map(r => {
-  const head = `<div class="hd"><h3>${r.t}</h3>${r.tag ? `<span class="tag">${r.tag}</span>` : ''}</div>`;
-  const text = (r.lede ? `<p class="lede">${r.lede}</p>` : '') + [].concat(r.n || []).map(p => `<p>${p}</p>`).join('');
-  const body = r.split ? `<div class="split"><div>${head}${text}</div>${specs(r.rows)}</div>` : head + text + specs(r.rows);
-  return `<article class="card c-${r.c} ${r.k} rv">${body}</article>`;
-}).join('');
-$('#likes').innerHTML = likes.map(([i, t, c, p]) =>
-  `<article class="card big-card c-${c} rv"><div class="blob">${ico(i)}</div><h3>${t}</h3><p>${p}</p></article>`).join('');
-
-for (const group of $$('#stack .grid')) {
-  $$('.rv', group).forEach((card, i) => card.style.setProperty('--d', `${i * .08}s`));
-}
-$$('#likes .rv').forEach((card, i) => card.style.setProperty('--d', `${i * .1}s`));
 
 // theme and palette toggles
 const palettes = ['terracotta', 'moss', 'lagoon', 'ink'];
@@ -349,7 +283,12 @@ const NOW_PLAYING = SONOSPHERE + '/api/user/nowplaying?name=' + MUSIC_USER;
 const RECENT_TRACKS = SONOSPHERE + '/2.0/?method=user.getRecentTracks&user=' + MUSIC_USER + '&limit=1&format=json';
 const MUSIC_CHECK_INTERVAL = 30000;
 const HISTORY_CHECK_INTERVAL = 60000;
-const music = $('#music'), cover = $('#cover'), disc = $('#fallback');
+const music = $('#music'), disc = $('#fallback');
+const cover = document.createElement('img');
+cover.id = 'cover';
+cover.alt = '';
+cover.hidden = true;
+disc.before(cover);
 const song = $('#song'), artist = $('#artist'), musicStatus = $('#status');
 const musicProfile = song.href;
 let hasMusicTrack = false, musicLoading = false, musicTimer;
@@ -384,6 +323,7 @@ function showMusicTrack(track, status, live = false) {
   song.textContent = track ? track.title || 'Unknown Track' : 'Nothing to show right now';
   song.href = sonosphereUrl(track?.url) || musicProfile;
   artist.textContent = track ? track.artist || 'Unknown Artist' : 'My profile has the full history';
+  cover.alt = typeof track?.album === 'string' && track.album ? 'Album cover for ' + track.album : '';
   const imageUrl = sonosphereUrl(track?.imageUrl);
   showCover(imageUrl?.startsWith(SONOSPHERE + '/api/image/') ? imageUrl : null);
 }
@@ -436,6 +376,7 @@ async function loadMusic() {
       showMusicTrack({
         title: scrobble.name,
         artist: scrobble.artist?.['#text'],
+        album: scrobble.album?.['#text'],
         url: scrobble.url,
         imageUrl: image?.['#text']
       }, 'Recently played');

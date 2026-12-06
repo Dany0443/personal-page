@@ -422,7 +422,8 @@ h2 {
   margin: 18px 0 44px;
 }
 
-h3 {
+h3,
+h4 {
   font-size: 1.6rem;
   line-height: 1.2;
   font-weight: 700;
@@ -863,8 +864,16 @@ dd {
   --d: .08s;
 }
 
+.rv-delay-100 {
+  --d: .1s;
+}
+
 .rv-delay-140 {
   --d: .14s;
+}
+
+.rv-delay-200 {
+  --d: .2s;
 }
 
 .rv-delay-210 {
